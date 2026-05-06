@@ -1,8 +1,84 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8f6f1;
+  --foreground: #101010;
+}
+
+[data-theme="cool"] {
+  --background: #edf3ff;
+  --foreground: #101423;
+}
+
+[data-theme="cool"] body {
+  background: linear-gradient(180deg, #edf3ff 0%, #e8efff 100%);
+  color: var(--foreground);
+}
+
+[data-theme="cool"] header {
+  background: rgba(237, 243, 255, 0.96) !important;
+  border-color: rgba(66, 88, 158, 0.28) !important;
+}
+
+[data-theme="cool"] .bg-white {
+  background-color: #fdfefe !important;
+}
+
+[data-theme="cool"] [class*="border-black/"] {
+  border-color: rgba(66, 88, 158, 0.2) !important;
+}
+
+[data-theme="cool"] .bg-black {
+  background-color: #2f4ea2 !important;
+  border-color: #2f4ea2 !important;
+}
+
+[data-theme="cool"] .hero-section {
+  background: linear-gradient(135deg, #eef3ff 0%, #dbe5ff 100%) !important;
+}
+
+[data-theme="cool"] .brand-showcase-section {
+  background: linear-gradient(180deg, #f4f7ff 0%, #e8efff 100%) !important;
+}
+.hero-kicker {
+  color: rgba(16, 16, 16, 0.62);
+}
+
+.hero-title {
+  color: #121212;
+}
+
+.hero-subtitle {
+  color: rgba(16, 16, 16, 0.72);
+}
+
+[data-theme="dark"] .hero-section {
+  background: linear-gradient(135deg, #101a32 0%, #0d152b 100%) !important;
+}
+
+[data-theme="dark"] .hero-kicker {
+  color: rgba(193, 208, 255, 0.92) !important;
+}
+
+[data-theme="dark"] .hero-title {
+  color: #f7f9ff !important;
+}
+
+[data-theme="dark"] .hero-subtitle {
+  color: rgba(229, 236, 255, 0.93) !important;
+}
+
+[data-theme="dark"] .testimonials-section .testimonial-card {
+  background-color: #1b2645 !important;
+}
+
+[data-theme="dark"] .testimonials-section .testimonial-quote,
+[data-theme="dark"] .testimonials-section .testimonial-name {
+  color: #f0f5ff !important;
+}
+
+[data-theme="dark"] .testimonials-section .testimonial-role {
+  color: rgba(220, 230, 255, 0.86) !important;
 }
 
 @theme inline {
@@ -12,15 +88,20 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.hero-swiper .swiper-slide {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+
+.hero-swiper .swiper-slide-active {
+  opacity: 1;
+  pointer-events: auto;
 }
