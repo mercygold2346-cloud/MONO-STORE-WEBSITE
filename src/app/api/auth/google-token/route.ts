@@ -18,7 +18,7 @@ export async function GET() {
 
   const { data: user, error } = await supabase
     .from("users")
-    .select("id, name, email, ageGroup, phone, address, role")
+    .select("*")
     .eq("email", normalizedEmail)
     .maybeSingle();
 
@@ -39,19 +39,32 @@ export async function GET() {
 
   let finalUser = user;
   if (!finalUser) {
-    const { data: createdUser, error: createError } = await supabase
+    const primaryInsert = {
+      name: session.user.name ?? "Google User",
+      email: normalizedEmail,
+      password: "",
+      ageGroup: "adults",
+      phone: "",
+      address: "",
+      role: "customer",
+    };
+
+    let { data: createdUser, error: createError } = await supabase
       .from("users")
-      .insert({
+      .insert(primaryInsert)
+      .select("*")
+      .single();
+
+    // Fallback for projects where users table has fewer columns than the local code expects.
+    if (createError && /column .* does not exist/i.test(createError.message ?? "")) {
+      const fallbackInsert = {
         name: session.user.name ?? "Google User",
         email: normalizedEmail,
-        password: "",
-        ageGroup: "adults",
-        phone: "",
-        address: "",
-        role: "customer",
-      })
-      .select("id, name, email, ageGroup, phone, address, role")
-      .single();
+      };
+      const fallback = await supabase.from("users").insert(fallbackInsert).select("*").single();
+      createdUser = fallback.data;
+      createError = fallback.error;
+    }
 
     if (createError || !createdUser) {
       if (createError) {
@@ -73,17 +86,17 @@ export async function GET() {
   }
 
   const token = signToken({
-    userId: String(finalUser.id),
-    email: String(finalUser.email),
+    userId: String(finalUser.id ?? ""),
+    email: String(finalUser.email ?? normalizedEmail),
     role: (finalUser.role as "customer" | "admin" | null) ?? "customer",
   });
   return NextResponse.json({
     token,
     user: {
-      id: String(finalUser.id),
+      id: String(finalUser.id ?? ""),
       name: String(finalUser.name ?? "Google User"),
-      email: String(finalUser.email),
-      ageGroup: String(finalUser.ageGroup ?? "adults"),
+      email: String(finalUser.email ?? normalizedEmail),
+      ageGroup: String(finalUser.ageGroup ?? finalUser.agegroup ?? "adults"),
       phone: String(finalUser.phone ?? ""),
       address: String(finalUser.address ?? ""),
       role: String(finalUser.role ?? "customer"),
