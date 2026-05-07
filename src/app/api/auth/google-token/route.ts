@@ -22,23 +22,19 @@ export async function GET() {
     .eq("email", normalizedEmail)
     .maybeSingle();
 
+  let dbUnavailable = false;
   if (error) {
     console.error("Google sign-in lookup failed", {
       code: error.code,
       message: error.message,
       details: error.details,
     });
-    return NextResponse.json(
-      {
-        message:
-          "Unable to complete Google sign-in. Check Vercel logs for the Supabase users lookup error.",
-      },
-      { status: 503 },
-    );
+    // Do not hard-fail OAuth completion on lookup errors; continue with fallback.
+    dbUnavailable = true;
   }
 
   let finalUser = user;
-  if (!finalUser) {
+  if (!finalUser && !dbUnavailable) {
     const primaryInsert = {
       name: session.user.name ?? "Google User",
       email: normalizedEmail,
@@ -74,15 +70,23 @@ export async function GET() {
           details: createError.details,
         });
       }
-      return NextResponse.json(
-        {
-          message:
-            "Unable to complete Google sign-in. Check Vercel logs for the Supabase users insert error.",
-        },
-        { status: 503 },
-      );
+      // If DB insert fails, continue with a temporary in-app profile to avoid blocking login.
+      dbUnavailable = true;
+    } else {
+      finalUser = createdUser;
     }
-    finalUser = createdUser;
+  }
+
+  if (!finalUser) {
+    finalUser = {
+      id: normalizedEmail,
+      name: session.user.name ?? "Google User",
+      email: normalizedEmail,
+      ageGroup: "adults",
+      phone: "",
+      address: "",
+      role: "customer",
+    };
   }
 
   const token = signToken({
@@ -101,5 +105,8 @@ export async function GET() {
       address: String(finalUser.address ?? ""),
       role: String(finalUser.role ?? "customer"),
     },
+    warning: dbUnavailable
+      ? "Signed in with fallback profile. Check Vercel logs to fix Supabase users table/service key."
+      : undefined,
   });
 }
