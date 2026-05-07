@@ -23,7 +23,18 @@ export async function GET() {
     .maybeSingle();
 
   if (error) {
-    return NextResponse.json({ message: "Unable to complete Google sign-in." }, { status: 503 });
+    console.error("Google sign-in lookup failed", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+    });
+    return NextResponse.json(
+      {
+        message:
+          "Unable to complete Google sign-in. Check Vercel logs for the Supabase users lookup error.",
+      },
+      { status: 503 },
+    );
   }
 
   let finalUser = user;
@@ -43,7 +54,20 @@ export async function GET() {
       .single();
 
     if (createError || !createdUser) {
-      return NextResponse.json({ message: "Unable to complete Google sign-in." }, { status: 503 });
+      if (createError) {
+        console.error("Google sign-in user creation failed", {
+          code: createError.code,
+          message: createError.message,
+          details: createError.details,
+        });
+      }
+      return NextResponse.json(
+        {
+          message:
+            "Unable to complete Google sign-in. Check Vercel logs for the Supabase users insert error.",
+        },
+        { status: 503 },
+      );
     }
     finalUser = createdUser;
   }
